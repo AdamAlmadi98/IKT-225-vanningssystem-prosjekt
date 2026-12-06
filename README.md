@@ -121,3 +121,4 @@ Første gang: kalibrer jordfuktighetssensoren (se `docs/koblingsskjema.md`).
 | Målinger på ESP32-skjermen | `firmware/src/display/` |
 | Lagring av målinger og historikk | `server/app/database.py` |
 | Sikkerhetsstopp (lavt vann, sensorfeil, maks pumpetid) | `watering.c` |
+# IKT-225-vanningssystem-prosjekt
