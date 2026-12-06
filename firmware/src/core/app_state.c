@@ -14,7 +14,7 @@ void app_state_init(void)
 	state.soil_pct = -1;
 	state.auto_enabled = DEFAULT_AUTO_ENABLED;
 	state.threshold_pct = DEFAULT_THRESHOLD_PCT;
-	state.schedule_hours = DEFAULT_SCHEDULE_HOURS;
+	state.schedule_min = DEFAULT_SCHEDULE_MIN;
 	state.water_seconds = PUMP_DEFAULT_SECONDS;
 	k_mutex_unlock(&state_mutex);
 }

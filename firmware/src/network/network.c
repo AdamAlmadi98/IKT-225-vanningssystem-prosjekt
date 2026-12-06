@@ -30,6 +30,14 @@ static void publish_sensors(void)
 	char json[384], temp[16] = "null", hum[16] = "null";
 
 	app_state_snapshot(&s);
+
+	/* Sekunder til neste planlagte vanning, -1 = tidsplan av */
+	int next_water_s = -1;
+	if (s.schedule_min > 0) {
+		int64_t left = s.schedule_last_ms + (int64_t)s.schedule_min * 60 * 1000 - k_uptime_get();
+		next_water_s = left > 0 ? (int)(left / 1000) : 0;
+	}
+
 	if (s.aht_ok) {
 		fmt_tenths(temp, sizeof(temp), s.temp_c10);
 		fmt_tenths(hum, sizeof(hum), s.hum_pct10);
@@ -40,12 +48,12 @@ static void publish_sensors(void)
 		 "{\"soil\":%d,\"soil_raw\":%d,\"soil_ok\":%s,"
 		 "\"temp\":%s,\"hum\":%s,\"aht_ok\":%s,"
 		 "\"water_ok\":%s,\"water_sensor_ok\":%s,\"pump\":%s,"
-		 "\"auto\":%s,\"threshold\":%d,\"interval_h\":%d,\"seconds\":%d,"
+		 "\"auto\":%s,\"threshold\":%d,\"interval_min\":%d,\"next_water_s\":%d,\"seconds\":%d,"
 		 "\"water_count\":%u,\"uptime_s\":%u}",
 		 s.soil_pct, s.soil_raw, B(s.soil_ok),
 		 temp, hum, B(s.aht_ok),
 		 B(s.water_ok), B(s.water_sensor_ok), B(s.pump_on),
-		 B(s.auto_enabled), s.threshold_pct, s.schedule_hours, s.water_seconds,
+		 B(s.auto_enabled), s.threshold_pct, s.schedule_min, next_water_s, s.water_seconds,
 		 s.water_count, (unsigned int)(k_uptime_get() / 1000));
 #undef B
 
@@ -56,8 +64,12 @@ static void publish_events(void)
 {
 	char ev[APP_EVENT_MAX_LEN];
 
-	while (app_event_get(ev, sizeof(ev)) == 0) {
-		mqtt_app_publish(MQTT_TOPIC_EVENT, ev);
+	/* Fjern hendelsen fra køen først når den er sendt, så den ikke blir borte */
+	while (app_event_peek(ev, sizeof(ev)) == 0) {
+		if (mqtt_app_publish(MQTT_TOPIC_EVENT, ev) != 0) {
+			break;
+		}
+		app_event_drop();
 	}
 }
 

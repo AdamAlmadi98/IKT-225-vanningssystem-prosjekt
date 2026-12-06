@@ -28,13 +28,20 @@ void app_event_post(const char *fmt, ...)
 	}
 }
 
-int app_event_get(char *buf, size_t len)
+int app_event_peek(char *buf, size_t len)
 {
 	struct app_event ev;
 
-	if (k_msgq_get(&event_q, &ev, K_NO_WAIT) != 0) {
+	if (k_msgq_peek(&event_q, &ev) != 0) {
 		return -EAGAIN;
 	}
 	snprintf(buf, len, "%s", ev.text);
 	return 0;
+}
+
+void app_event_drop(void)
+{
+	struct app_event ev;
+
+	k_msgq_get(&event_q, &ev, K_NO_WAIT);
 }

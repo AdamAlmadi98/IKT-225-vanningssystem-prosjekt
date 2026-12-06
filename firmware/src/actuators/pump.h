@@ -1,4 +1,4 @@
-/* FIT0800 vannpumpe styrt via TB6612FNG (kanal A) */
+/* FIT0800 vannpumpe styrt via DFRobot TB6612FNG-motorstyring (motor 1: DIR1 + PWM1) */
 #ifndef PUMP_H
 #define PUMP_H
 

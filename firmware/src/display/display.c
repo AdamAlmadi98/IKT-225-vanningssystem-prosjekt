@@ -65,7 +65,7 @@ void display_update(void)
 	app_state_snapshot(&s);
 
 	if (s.soil_ok) {
-		snprintf(buf, sizeof(buf), "Jord: %d %%  (grense %d %%)", s.soil_pct, s.threshold_pct);
+		snprintf(buf, sizeof(buf), "Jord: %d %%  (raw %d)", s.soil_pct, s.soil_raw);
 	} else {
 		snprintf(buf, sizeof(buf), "Jord: SENSORFEIL");
 	}
@@ -86,7 +86,7 @@ void display_update(void)
 	lv_obj_set_style_text_color(lbl_water,
 		water_alarm ? lv_palette_main(LV_PALETTE_RED) : lv_color_white(), 0);
 
-	snprintf(buf, sizeof(buf), "Pumpe: %s  WiFi:%s MQTT:%s",
+	snprintf(buf, sizeof(buf), "Pumpe:%s WiFi:%s MQTT:%s",
 		 s.pump_on ? "PA" : "AV", s.wifi_ok ? "ok" : "-", s.mqtt_ok ? "ok" : "-");
 	lv_label_set_text(lbl_status, buf);
 

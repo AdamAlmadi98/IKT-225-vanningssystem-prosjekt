@@ -2,7 +2,7 @@ import { api } from "./api.js";
 import { drawChart } from "./chart.js";
 
 const $ = (id) => document.getElementById(id);
-const POLL_MS = 5000;
+const POLL_MS = 2000;
 
 let lastStatus = null;
 let configLoaded = false;
@@ -23,6 +23,14 @@ function setCard(id, text, cls = "") {
   const card = $(id).closest(".card");
   card.classList.remove("bad", "warn", "active");
   if (cls) card.classList.add(cls);
+}
+
+// 5400 s -> "1 t 30 min", 90 s -> "1 min", 20 s -> "under 1 min"
+function formatDuration(s) {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (!h && !m) return "under 1 min";
+  return [h && `${h} t`, m && `${m} min`].filter(Boolean).join(" ");
 }
 
 const REASONS = { manual: "manuelt", auto: "automatisk", schedule: "tidsplan", user: "stoppet av bruker" };
@@ -60,11 +68,15 @@ function renderStatus(st) {
     setCard("water", !d.water_sensor_ok ? "Feil" : d.water_ok ? "OK" : "Lavt", d.water_ok && d.water_sensor_ok ? "" : "bad");
     setCard("pump", d.pump ? "Går" : "Av", d.pump ? "active" : "");
     $("count").textContent = d.water_count;
+    $("next-water").textContent = d.interval_min > 0 && d.next_water_s >= 0
+      ? `Neste planlagte vanning om ${formatDuration(d.next_water_s)}` : "";
 
     if (!configLoaded) {
       $("cfg-auto").checked = d.auto;
       $("cfg-threshold").value = d.threshold;
-      $("cfg-interval").value = String(d.interval_h);
+      $("cfg-schedule").checked = d.interval_min > 0;
+      $("cfg-int-h").value = Math.floor(d.interval_min / 60);
+      $("cfg-int-m").value = d.interval_min % 60;
       $("cfg-seconds").value = d.seconds;
       $("water-seconds").value = d.seconds;
       configLoaded = true;
@@ -149,10 +161,13 @@ $("btn-stop").addEventListener("click", () => action(api.stop, "Stopp sendt"));
 
 $("config-form").addEventListener("submit", (e) => {
   e.preventDefault();
+  const minutes = Number($("cfg-int-h").value) * 60 + Number($("cfg-int-m").value);
+  const scheduleOn = $("cfg-schedule").checked;
+  if (scheduleOn && minutes < 1) return toast("Velg et intervall på minst 1 minutt");
   action(() => api.config({
     auto: $("cfg-auto").checked,
     threshold: Number($("cfg-threshold").value),
-    interval_h: Number($("cfg-interval").value),
+    interval_min: scheduleOn ? minutes : 0,
     seconds: Number($("cfg-seconds").value),
   }), "Innstillinger lagret");
 });

@@ -32,7 +32,7 @@ struct app_state {
 	/* Innstillinger (kan endres fra appen) */
 	bool auto_enabled;
 	int  threshold_pct;
-	int  schedule_hours;
+	int  schedule_min;      /* Minutter mellom hver planlagte vanning, 0 = av */
 	int  water_seconds;
 
 	/* Forespørsler fra appen */
@@ -41,6 +41,7 @@ struct app_state {
 
 	/* Statistikk */
 	int64_t  last_water_ms;
+	int64_t  schedule_last_ms;  /* Når tidsplanen sist startet (eller ble endret) */
 	uint32_t water_count;
 };
 

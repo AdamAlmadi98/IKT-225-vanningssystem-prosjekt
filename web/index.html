@@ -44,18 +44,12 @@
         <label>Vann når jordfuktighet er under
           <span><input type="number" id="cfg-threshold" min="0" max="100"> %</span>
         </label>
-        <label>Tidsplan
-          <select id="cfg-interval">
-            <option value="0">Av</option>
-            <option value="1">Hver time</option>
-            <option value="2">Hver 2. time</option>
-            <option value="3">Hver 3. time</option>
-            <option value="5">Hver 5. time</option>
-            <option value="8">Hver 8. time</option>
-            <option value="12">Hver 12. time</option>
-            <option value="24">Hver 24. time</option>
-          </select>
+        <label class="switch"><input type="checkbox" id="cfg-schedule"> Vann etter fast tidsplan</label>
+        <label>Vann hver
+          <span><input type="number" id="cfg-int-h" min="0" max="168" value="0"> t
+                <input type="number" id="cfg-int-m" min="0" max="59" value="0"> min</span>
         </label>
+        <div class="hint" id="next-water"></div>
         <label>Varighet per vanning
           <span><input type="number" id="cfg-seconds" min="1" max="15"> sek</span>
         </label>

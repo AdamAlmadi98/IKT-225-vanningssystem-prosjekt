@@ -7,6 +7,24 @@ ESP32-S3 (Zephyr)  ──MQTT──►  Mosquitto  ◄──MQTT──  Server (
  sensorer, pumpe, skjerm                              lagrer målinger, REST-API             web/
 ```
 
+## Status (30.11.2026)
+
+| Del | Status |
+|---|---|
+| Firmware (ESP32) | ✅ Bygger, er flashet og kjører på kortet |
+| Skjerm | ✅ Viser målinger (liggende, 240×135) |
+| Wi-Fi + MQTT | ✅ ESP32 kobler til via mobilt hotspot og sender data |
+| Server + database | ✅ Kjører og lagrer målinger |
+| Webapp | ✅ Viser data fra ekte ESP32 |
+| Jordfuktighetssensor | ⏳ Neste steg: koble til og kalibrere |
+| Vannivåsensor (SEN0715) | ⬜ Ikke koblet |
+| AHT20 | ⬜ Ikke koblet (bekreft at vi har den) |
+| Pumpe + TB6612FNG | ⬜ Ikke koblet |
+| 3D-modeller | ⬜ Ikke startet |
+| Montering og sluttest | ⬜ Ikke startet |
+
+Hva vi har gjort steg for steg står i [docs/fremdrift.md](docs/fremdrift.md).
+
 ## Mappestruktur
 
 ```
@@ -38,7 +56,7 @@ vanningsystem/
 │   └── js/  api.js · chart.js · app.js
 ├── mosquitto/mosquitto.conf  MQTT-broker
 ├── cad/                      3D-modeller: vanntank, plantepotte, pumpeholder, elektronikkhus, base
-└── docs/                     Koblingsskjema, MQTT-protokoll, utstyrsliste
+└── docs/                     Fremdrift, koblingsskjema, MQTT-protokoll, utstyrsliste
 ```
 
 ## Kom i gang (Windows / PowerShell)
@@ -73,13 +91,21 @@ prosjektet på C:, peker `D:\zephyr-esp32s3\vanningsystem` (en junction) til `fi
 
 Første gang: kopier `firmware\src\config\secrets.example.h` til `secrets.h` og fyll inn Wi-Fi + IP til PC-en.
 
+**Wi-Fi-krav:**
+- ESP32-S3 støtter bare **2,4 GHz**. `student-FoU` sender bare på 5 GHz der vi har testet, og eduroam/uia.no krever innlogging, så ingen av dem fungerer.
+- Vi bruker **mobilt hotspot** (iPhone: slå på «Maksimer kompatibilitet»).
+- PC-en og ESP32-en må være på samme nett. `MQTT_BROKER_IP` = PC-ens IP på det nettet (`ipconfig`). Den endrer seg når du bytter nett.
+
 ```powershell
 cd D:\zephyr-esp32s3
 .venv\Scripts\Activate.ps1
 west build -b adafruit_feather_esp32s3_tft/esp32s3/procpu -d build-vanning vanningsystem
-west flash -d build-vanning
+west flash -d build-vanning --esp-device COM3
 west espressif monitor -d build-vanning
 ```
+
+Finner ikke PC-en kortet (ingen COM-port)? Sett det i nedlastingsmodus: hold **BOOT**, trykk **RESET**, slipp **BOOT**.
+Etter flashing: trykk **RESET** én gang for å starte programmet.
 
 Første gang: kalibrer jordfuktighetssensoren (se `docs/koblingsskjema.md`).
 
@@ -89,7 +115,7 @@ Første gang: kalibrer jordfuktighetssensoren (se `docs/koblingsskjema.md`).
 |---|---|
 | Automatisk vanning når jorden er tørr | `firmware/src/control/watering.c` |
 | Manuell vanning fra mobil/web | `web/` → `/api/water` → MQTT `vanning/cmd` |
-| Tidsplan (hver N. time) | `watering.c` + innstillinger i appen |
+| Tidsplan (eget intervall i timer og minutter) | `watering.c` + innstillinger i appen |
 | Jordfuktighet, temperatur, luftfuktighet | `firmware/src/sensors/` |
 | Varsel ved lavt vannivå / planten trenger vann | ESP32-hendelser + `routes.py` + nettleservarsler |
 | Målinger på ESP32-skjermen | `firmware/src/display/` |

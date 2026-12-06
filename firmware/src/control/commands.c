@@ -14,7 +14,7 @@ struct cmd_msg {
 	char   *cmd;
 	int32_t seconds;
 	int32_t threshold;
-	int32_t interval_h;
+	int32_t interval_min;
 	bool    auto_on;
 };
 
@@ -25,7 +25,7 @@ static const struct json_obj_descr cmd_descr[] = {
 	JSON_OBJ_DESCR_PRIM(struct cmd_msg, cmd, JSON_TOK_STRING),
 	JSON_OBJ_DESCR_PRIM(struct cmd_msg, seconds, JSON_TOK_NUMBER),
 	JSON_OBJ_DESCR_PRIM(struct cmd_msg, threshold, JSON_TOK_NUMBER),
-	JSON_OBJ_DESCR_PRIM(struct cmd_msg, interval_h, JSON_TOK_NUMBER),
+	JSON_OBJ_DESCR_PRIM(struct cmd_msg, interval_min, JSON_TOK_NUMBER),
 	JSON_OBJ_DESCR_PRIM_NAMED(struct cmd_msg, "auto", auto_on, JSON_TOK_TRUE),
 };
 
@@ -53,7 +53,9 @@ void commands_handle(char *json, size_t len)
 			s->threshold_pct = CLAMP(m.threshold, 0, 100);
 		}
 		if (fields & BIT(F_INTERVAL)) {
-			s->schedule_hours = CLAMP(m.interval_h, 0, 72);
+			s->schedule_min = CLAMP(m.interval_min, 0, SCHEDULE_MAX_MIN);
+			/* Start nedtellingen på nytt, så første vanning kommer ett intervall fra nå */
+			s->schedule_last_ms = k_uptime_get();
 		}
 		if (fields & BIT(F_AUTO)) {
 			s->auto_enabled = m.auto_on;

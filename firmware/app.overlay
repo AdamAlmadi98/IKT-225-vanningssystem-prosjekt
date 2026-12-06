@@ -22,11 +22,9 @@
 		 * Er sensoren aktiv lav, bytt til GPIO_ACTIVE_LOW. */
 		water-level-gpios = <&gpio0 5 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
 
-		/* TB6612FNG kanal A */
-		pump-in1-gpios  = <&gpio0 6  GPIO_ACTIVE_HIGH>;  /* D6  -> AIN1 */
-		pump-in2-gpios  = <&gpio0 9  GPIO_ACTIVE_HIGH>;  /* D9  -> AIN2 */
-		pump-pwm-gpios  = <&gpio0 10 GPIO_ACTIVE_HIGH>;  /* D10 -> PWMA */
-		pump-stby-gpios = <&gpio0 11 GPIO_ACTIVE_HIGH>;  /* D11 -> STBY */
+		/* DFRobot TB6612FNG-motorstyring, motor 1 */
+		pump-dir-gpios = <&gpio0 6  GPIO_ACTIVE_HIGH>;  /* D6  -> DIR1 */
+		pump-pwm-gpios = <&gpio0 10 GPIO_ACTIVE_HIGH>;  /* D10 -> PWM1 */
 	};
 };
 
@@ -34,6 +32,14 @@
  * med STEMMA QT-kontakten, så dette slår også på strømmen til AHT20. */
 &st7789v_tft {
 	status = "okay";
+
+	/* Liggende skjerm (240x135) i stedet for stående.
+	 * mdac 0x60 = rotert 90°, RGB-farger (0x08 ga byttet rød/blå). */
+	width = <240>;
+	height = <135>;
+	x-offset = <40>;
+	y-offset = <53>;
+	mdac = <0x60>;
 };
 
 /* Wi-Fi er også av som standard */

@@ -1,3 +1,4 @@
+#include <string.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
@@ -15,7 +16,6 @@ static int64_t pump_start_ms;
 static int64_t pump_end_ms;
 static const char *pump_reason;
 static int64_t last_auto_ms;
-static int64_t last_schedule_ms;
 
 /* Brukes for å sende varsler bare når tilstanden endrer seg */
 static bool prev_water_ok = true;
@@ -49,7 +49,9 @@ static void stop_pump(struct app_state *s, int64_t now, const char *event_type, 
 	pump_set(false);
 	s->pump_on = false;
 	s->last_water_ms = now;
-	s->water_count++;
+	if (strcmp(event_type, "watered") == 0) {
+		s->water_count++;
+	}
 	app_event_post("{\"type\":\"%s\",\"reason\":\"%s\",\"stopped\":\"%s\",\"ms\":%d}",
 		       event_type, pump_reason, stopped_by, (int)(now - pump_start_ms));
 }
@@ -72,7 +74,9 @@ void watering_init(void)
 {
 	pump_set(false);
 	last_auto_ms = -AUTO_COOLDOWN_MS;  /* Tillat automatisk vanning med en gang */
-	last_schedule_ms = k_uptime_get();
+	struct app_state *s = app_state_lock();
+	s->schedule_last_ms = k_uptime_get();
+	app_state_unlock();
 	app_event_post("{\"type\":\"boot\"}");
 }
 
@@ -104,14 +108,14 @@ void watering_update(void)
 				seconds = s->manual_request_s;
 			}
 		} else if (!problem && s->soil_ok) {
-			int64_t schedule_ms = (int64_t)s->schedule_hours * 3600 * 1000;
+			int64_t schedule_ms = (int64_t)s->schedule_min * 60 * 1000;
 
 			if (s->auto_enabled && s->soil_pct < s->threshold_pct &&
 			    now - last_auto_ms >= AUTO_COOLDOWN_MS) {
 				reason = "auto";
 				last_auto_ms = now;
-			} else if (s->schedule_hours > 0 && now - last_schedule_ms >= schedule_ms) {
-				last_schedule_ms = now;
+			} else if (s->schedule_min > 0 && now - s->schedule_last_ms >= schedule_ms) {
+				s->schedule_last_ms = now;
 				if (s->soil_pct < SCHEDULE_SKIP_ABOVE_PCT) {
 					reason = "schedule";
 				} else {

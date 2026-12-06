@@ -8,26 +8,30 @@ LOG_MODULE_REGISTER(pump, LOG_LEVEL_INF);
 
 #define ZEPHYR_USER DT_PATH(zephyr_user)
 
-static const struct gpio_dt_spec in1  = GPIO_DT_SPEC_GET(ZEPHYR_USER, pump_in1_gpios);
-static const struct gpio_dt_spec in2  = GPIO_DT_SPEC_GET(ZEPHYR_USER, pump_in2_gpios);
-static const struct gpio_dt_spec pwm  = GPIO_DT_SPEC_GET(ZEPHYR_USER, pump_pwm_gpios);
-static const struct gpio_dt_spec stby = GPIO_DT_SPEC_GET(ZEPHYR_USER, pump_stby_gpios);
+/* DFRobot TB6612FNG-kort: DIR velger retning, PWM høy = motoren går */
+static const struct gpio_dt_spec dir = GPIO_DT_SPEC_GET(ZEPHYR_USER, pump_dir_gpios);
+static const struct gpio_dt_spec pwm = GPIO_DT_SPEC_GET(ZEPHYR_USER, pump_pwm_gpios);
 
-static const struct gpio_dt_spec *const pins[] = { &in1, &in2, &pwm, &stby };
+/* DFRobot DRI0044. Retning som i DFRobots eksempel (DIR høy).
+ * Går pumpen feil vei: sett til 0, eller bytt ledningene på M1+ og M1- */
+#define PUMP_DIRECTION 1
+
 static bool ready;
 
 int pump_init(void)
 {
-	for (size_t i = 0; i < ARRAY_SIZE(pins); i++) {
-		if (!gpio_is_ready_dt(pins[i])) {
-			LOG_ERR("Pumpe-GPIO ikke klar");
-			return -ENODEV;
-		}
-		/* Alle pinner starter lave = pumpen er av */
-		int err = gpio_pin_configure_dt(pins[i], GPIO_OUTPUT_INACTIVE);
-		if (err) {
-			return err;
-		}
+	if (!gpio_is_ready_dt(&dir) || !gpio_is_ready_dt(&pwm)) {
+		LOG_ERR("Pumpe-GPIO ikke klar");
+		return -ENODEV;
+	}
+	/* PWM starter lav = pumpen er av */
+	int err = gpio_pin_configure_dt(&pwm, GPIO_OUTPUT_INACTIVE);
+	if (err) {
+		return err;
+	}
+	err = gpio_pin_configure_dt(&dir, PUMP_DIRECTION ? GPIO_OUTPUT_ACTIVE : GPIO_OUTPUT_INACTIVE);
+	if (err) {
+		return err;
 	}
 	ready = true;
 	return 0;
@@ -38,18 +42,6 @@ void pump_set(bool on)
 	if (!ready) {
 		return;
 	}
-
-	if (on) {
-		/* Går pumpen feil vei: bytt verdiene for in1 og in2 */
-		gpio_pin_set_dt(&stby, 1);
-		gpio_pin_set_dt(&in1, 1);
-		gpio_pin_set_dt(&in2, 0);
-		gpio_pin_set_dt(&pwm, 1);
-	} else {
-		gpio_pin_set_dt(&pwm, 0);
-		gpio_pin_set_dt(&in1, 0);
-		gpio_pin_set_dt(&in2, 0);
-		gpio_pin_set_dt(&stby, 0);
-	}
+	gpio_pin_set_dt(&pwm, on ? 1 : 0);
 	LOG_INF("Pumpe %s", on ? "PÅ" : "AV");
 }
