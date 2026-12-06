@@ -7,7 +7,7 @@ ESP32-S3 (Zephyr)  ──MQTT──►  Mosquitto  ◄──MQTT──  Server (
  sensorer, pumpe, skjerm                              lagrer målinger, REST-API             web/
 ```
 
-## Status (30.11.2026)
+## Status (06.12.2026)
 
 | Del | Status |
 |---|---|
@@ -15,15 +15,14 @@ ESP32-S3 (Zephyr)  ──MQTT──►  Mosquitto  ◄──MQTT──  Server (
 | Skjerm | ✅ Viser målinger (liggende, 240×135) |
 | Wi-Fi + MQTT | ✅ ESP32 kobler til via mobilt hotspot og sender data |
 | Server + database | ✅ Kjører og lagrer målinger |
-| Webapp | ✅ Viser data fra ekte ESP32 |
-| Jordfuktighetssensor | ⏳ Neste steg: koble til og kalibrere |
-| Vannivåsensor (SEN0715) | ⬜ Ikke koblet |
-| AHT20 | ⬜ Ikke koblet (bekreft at vi har den) |
-| Pumpe + TB6612FNG | ⬜ Ikke koblet |
+| Webapp | ✅ Viser data, manuell vanning og innstillinger virker |
+| Jordfuktighetssensor | ✅ Koblet til (A5), ⏳ må kalibreres |
+| Vannivåsensor (SEN0715) | ✅ Koblet til (pinne 5) og testet |
+| AHT20 | ✅ Koblet til (STEMMA QT) og testet |
+| Pumpe + DRI0044 | ✅ Koblet til og testet fra appen |
+| Egen tidsplan (timer + minutter) | ✅ Bygget, ⏳ ikke flashet ennå |
 | 3D-modeller | ⬜ Ikke startet |
 | Montering og sluttest | ⬜ Ikke startet |
-
-Hva vi har gjort steg for steg står i [docs/fremdrift.md](docs/fremdrift.md).
 
 ## Mappestruktur
 
@@ -38,7 +37,7 @@ vanningsystem/
 │       ├── config/           app_config.h (alle innstillinger) + secrets.h (Wi-Fi)
 │       ├── core/             Felles tilstand og hendelseskø
 │       ├── sensors/          soil_sensor, water_level, aht20 (+ sensors.c som samler dem)
-│       ├── actuators/        pump (TB6612FNG)
+│       ├── actuators/        pump (DRI0044 / TB6612FNG)
 │       ├── control/          watering (auto, tidsplan, sikkerhet) og commands (fra appen)
 │       ├── display/          TFT-skjermen (LVGL)
 │       └── network/          wifi, mqtt_client og network-tråden
@@ -55,8 +54,7 @@ vanningsystem/
 │   ├── css/style.css
 │   └── js/  api.js · chart.js · app.js
 ├── mosquitto/mosquitto.conf  MQTT-broker
-├── cad/                      3D-modeller: vanntank, plantepotte, pumpeholder, elektronikkhus, base
-└── docs/                     Fremdrift, koblingsskjema, MQTT-protokoll, utstyrsliste
+└── cad/                      3D-modeller: vanntank, plantepotte, pumpeholder, elektronikkhus, base
 ```
 
 ## Kom i gang (Windows / PowerShell)
@@ -107,7 +105,24 @@ west espressif monitor -d build-vanning
 Finner ikke PC-en kortet (ingen COM-port)? Sett det i nedlastingsmodus: hold **BOOT**, trykk **RESET**, slipp **BOOT**.
 Etter flashing: trykk **RESET** én gang for å starte programmet.
 
-Første gang: kalibrer jordfuktighetssensoren (se `docs/koblingsskjema.md`).
+### Kobling
+
+| Komponent | Ledning | Feather-pinne |
+|---|---|---|
+| Jordfuktighet SEN0308 | Gul (signal) / rød / 2× svart | A5 / 3V / GND |
+| Vannivå SEN0715 | Svart (OUT) / brun (VCC) / blå (GND) | 5 / 3V / GND |
+| AHT20 | STEMMA QT-kabel | STEMMA QT |
+| Motorstyring DRI0044 | DIR1 / PWM1 / VCC / VM / GND | 6 / 10 / 3V / USB / GND |
+| Pumpe | Rød / svart | M1+ / M1- på motorstyringen |
+
+Strøm: USB-C-forsyning i Feather-kortet. Pumpen får 5 V fra USB-pinnen via VM. Aldri fra 3V.
+
+### Kalibrere jordfuktighetssensoren
+
+1. Skjermen viser `Jord: xx %  (raw ....)`.
+2. Les av `raw` med sensoren i luft → `SOIL_RAW_DRY` i `firmware/src/config/app_config.h`.
+3. Les av `raw` i et glass vann (bare opp til streken) → `SOIL_RAW_WET`.
+4. Bygg og flash på nytt.
 
 ## Funksjoner
 
@@ -121,4 +136,3 @@ Første gang: kalibrer jordfuktighetssensoren (se `docs/koblingsskjema.md`).
 | Målinger på ESP32-skjermen | `firmware/src/display/` |
 | Lagring av målinger og historikk | `server/app/database.py` |
 | Sikkerhetsstopp (lavt vann, sensorfeil, maks pumpetid) | `watering.c` |
-# IKT-225-vanningssystem-prosjekt

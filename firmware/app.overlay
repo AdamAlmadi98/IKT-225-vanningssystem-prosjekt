@@ -1,6 +1,6 @@
 /*
  * Pinnekart for Adafruit ESP32-S3 TFT Feather.
- * Se docs/koblingsskjema.md for full koblingsoversikt.
+ * Se README.md (Kobling) for full koblingsoversikt.
  *
  * VIKTIG: Analoge sensorer MÅ ligge på ADC1 (GPIO1–10), fordi ADC2
  * ikke kan brukes samtidig med Wi-Fi på ESP32-S3.
